@@ -1,0 +1,106 @@
+{% extends "network/layout.html" %}
+
+{% block body %}
+
+
+
+{% if user.is_authenticated %}
+  <div class="card mb-4 shadow-sm rounded-3">
+    <div class="card-body">
+      <form action="{% url 'new_post' %}" method="post">
+        {% csrf_token %}
+        <textarea class="form-control mb-3" name="content" rows="4" placeholder="What's on your mind?" required></textarea>
+        <button class="btn btn-primary px-4 py-2 fw-semibold" type="submit">Post</button>
+      </form>
+    </div>
+  </div>
+{% endif %}
+
+<h5 class="mb-3">All Posts</h5>
+
+{% for post in page_obj %}
+  <div class="card mb-3 shadow-sm rounded-3" id="post-card-{{ post.id }}">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="card-subtitle text-muted mb-0">
+          <a href="{% url 'profile' post.user.username %}" class="text-decoration-none text-primary fw-semibold">
+            {{ post.user.username }}
+          </a>
+        </h6>
+        <small class="text-muted">{{ post.timestamp|date:"d M Y H:i" }}</small>
+      </div>
+
+      <!-- Editable content container -->
+      <p class="card-text mt-2" id="post-content-{{ post.id }}">{{ post.content }}</p>
+
+      <!-- Textarea for editing (hidden initially) -->
+      <textarea class="form-control mt-2 d-none" id="edit-textarea-{{ post.id }}" rows="3"></textarea>
+
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="d-flex align-items-center gap-2">
+          <small id="like-count-{{ post.id }}" class="text-muted">{{ post.liked_by.count }}</small>
+          {% if user.is_authenticated %}
+            <button class="btn btn-sm btn-outline-danger like-button" data-post-id="{{ post.id }}">
+              {% if user in post.liked_by.all %}
+                ❤️ Unlike
+              {% else %}
+                🤍 Like
+              {% endif %}
+            </button>
+          {% endif %}
+        </div>
+
+        <div>
+          {% if user == post.user %}
+            <button class="btn btn-outline-secondary btn-sm edit-btn" data-post-id="{{ post.id }}">Edit</button>
+            <button class="btn btn-outline-danger btn-sm cancel-btn d-none" data-post-id="{{ post.id }}">Cancel</button>
+          {% else %}
+            <!-- Опит за редактиране на чужд пост -->
+            <button class="btn btn-outline-secondary btn-sm edit-btn" data-post-id="{{ post.id }}" title="You cannot edit this post">Edit</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <p class="text-muted fst-italic">No posts to display.</p>
+{% endfor %}
+
+<!-- Pagination -->
+<nav aria-label="Page navigation">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link">Previous</span>
+      </li>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <li class="page-item active" aria-current="page">
+          <span class="page-link">{{ num }}</span>
+        </li>
+      {% else %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link">Next</span>
+      </li>
+    {% endif %}
+  </ul>
+</nav>
+
+{% endblock %}
